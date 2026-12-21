@@ -1592,7 +1592,10 @@ footer {
 .calc-inputs { display: flex; flex-direction: column; gap: 30px; }
 .calc-label-row { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-bottom: 12px; }
 .calc-label-row label { font-size: 12px; letter-spacing: 0.08em; color: var(--muted2); }
-.calc-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: var(--gold-lt); white-space: nowrap; }
+.calc-val { font-family: 'Cormorant Garamond', serif; font-size: 26px; color: var(--gold-lt); white-space: nowrap;
+  background: transparent; border: none; border-bottom: 1px dashed var(--gold-dim); text-align: right; width: 7.5ch; padding: 2px 2px 2px 0; outline: none; cursor: text; border-radius: 0; -webkit-appearance: none; appearance: none; }
+.calc-val:hover { border-bottom-color: var(--gold); }
+.calc-val:focus { border-bottom: 1px solid var(--gold); background: rgba(212,168,75,0.08); }
 .calc-field input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 3px; background: var(--border2); outline: none; cursor: pointer; }
 .calc-field input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 18px rgba(212,168,75,0.45); border: none; }
 .calc-field input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: var(--gold); box-shadow: 0 0 18px rgba(212,168,75,0.45); border: none; }
@@ -2176,23 +2179,23 @@ footer {
 <section class="section calc-wrap" id="calculator">
   <div class="eyebrow"><div class="eyebrow-line"></div><span class="eyebrow-text">Run Your Numbers</span></div>
   <h2 class="display">What could your<br>ad budget bring in?</h2>
-  <p class="calc-sub">Move the sliders to match your business. See roughly how many leads, booked jobs and how much revenue a monthly budget could produce.</p>
+  <p class="calc-sub">Drag the sliders or tap any number to type your own. See roughly how many leads, booked jobs and how much revenue a monthly budget could produce.</p>
   <div class="calc-grid">
     <div class="calc-inputs">
       <div class="calc-field">
-        <div class="calc-label-row"><label for="cJob">Average job or patient value</label><span class="calc-val" id="cJobV"></span></div>
+        <div class="calc-label-row"><label for="cJob">Average job or patient value</label><input class="calc-val" id="cJobV" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Average job or patient value, type a number"></div>
         <input type="range" id="cJob" min="100" max="20000" step="100" value="1500">
       </div>
       <div class="calc-field">
-        <div class="calc-label-row"><label for="cBudget">Monthly ad budget</label><span class="calc-val" id="cBudgetV"></span></div>
+        <div class="calc-label-row"><label for="cBudget">Monthly ad budget</label><input class="calc-val" id="cBudgetV" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Monthly ad budget, type a number"></div>
         <input type="range" id="cBudget" min="500" max="20000" step="250" value="3000">
       </div>
       <div class="calc-field">
-        <div class="calc-label-row"><label for="cCpl">Cost per lead</label><span class="calc-val" id="cCplV"></span></div>
+        <div class="calc-label-row"><label for="cCpl">Cost per lead</label><input class="calc-val" id="cCplV" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Cost per lead, type a number"></div>
         <input type="range" id="cCpl" min="10" max="300" step="5" value="60">
       </div>
       <div class="calc-field">
-        <div class="calc-label-row"><label for="cClose">Leads you close</label><span class="calc-val" id="cCloseV"></span></div>
+        <div class="calc-label-row"><label for="cClose">Leads you close</label><input class="calc-val" id="cCloseV" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="Leads you close (percent), type a number"></div>
         <input type="range" id="cClose" min="5" max="80" step="1" value="25">
       </div>
     </div>
@@ -2515,38 +2518,65 @@ const io = new IntersectionObserver(entries => {
 
 targets.forEach(t => io.observe(t));
 
-// Ad return calculator
+// Ad return calculator: sliders and typed numbers stay in sync
 (function() {
   const $ = id => document.getElementById(id);
-  const ins = ['cJob','cBudget','cCpl','cClose'].map($);
-  if (ins.some(x => !x)) return;
-  const money = n => '$' + Math.round(n).toLocaleString('en-US');
-  function calc() {
-    const job = +$('cJob').value, budget = +$('cBudget').value, cpl = +$('cCpl').value, close = +$('cClose').value;
-    $('cJobV').textContent = money(job);
-    $('cBudgetV').textContent = money(budget);
-    $('cCplV').textContent = money(cpl);
-    $('cCloseV').textContent = close + '%';
-    const leads = budget / cpl;
-    const jobs = leads * close / 100;
-    const rev = jobs * job;
+  const cfg = {
+    cJob:    { min: 1, max: 1000000, kind: 'money' },
+    cBudget: { min: 1, max: 1000000, kind: 'money' },
+    cCpl:    { min: 1, max: 10000,   kind: 'money' },
+    cClose:  { min: 0, max: 100,     kind: 'pct' }
+  };
+  const keys = Object.keys(cfg);
+  if (keys.some(k => !$(k) || !$(k + 'V'))) return;
+  const vals = {};
+  keys.forEach(k => vals[k] = +$(k).value);
+  const fmt = (k, v) => cfg[k].kind === 'pct' ? (Math.round(v * 10) / 10) + '%' : '$' + Math.round(v).toLocaleString('en-US');
+  const parse = str => { const n = parseFloat(String(str).replace(/[^0-9.]/g, '')); return isNaN(n) ? null : n; };
+  const clamp = (k, v) => Math.min(cfg[k].max, Math.max(cfg[k].min, v));
+  function results() {
+    const leads = vals.cBudget / vals.cCpl;
+    const jobs = leads * vals.cClose / 100;
+    const rev = jobs * vals.cJob;
     $('cLeads').textContent = Math.round(leads).toLocaleString('en-US');
-    $('cJobs').textContent = (jobs < 10 ? jobs.toFixed(1) : Math.round(jobs)).toLocaleString('en-US');
-    $('cRev').textContent = money(rev);
-    $('cRoas').textContent = (rev / budget).toFixed(1) + '×';
+    $('cJobs').textContent = (jobs < 10 ? jobs.toFixed(1) : Math.round(jobs).toLocaleString('en-US'));
+    $('cRev').textContent = '$' + Math.round(rev).toLocaleString('en-US');
+    $('cRoas').textContent = (rev / vals.cBudget).toFixed(1) + '×';
   }
-  ins.forEach(i => i.addEventListener('input', calc));
-  calc();
+  keys.forEach(k => {
+    const slider = $(k), box = $(k + 'V');
+    box.value = fmt(k, vals[k]);
+    slider.addEventListener('input', () => {
+      vals[k] = +slider.value;
+      if (document.activeElement !== box) box.value = fmt(k, vals[k]);
+      results();
+    });
+    box.addEventListener('focus', () => { box.value = String(vals[k]); setTimeout(() => box.select(), 0); });
+    box.addEventListener('input', () => {
+      const n = parse(box.value);
+      if (n === null) return;
+      vals[k] = clamp(k, n);
+      slider.value = Math.min(+slider.max, Math.max(+slider.min, vals[k]));
+      results();
+    });
+    box.addEventListener('blur', () => { box.value = fmt(k, vals[k]); });
+    box.addEventListener('keydown', e => { if (e.key === 'Enter') box.blur(); });
+  });
+  results();
 })();
 
 // Sticky mobile book bar
 (function() {
   const bar = document.getElementById('mobileBookBar');
-  const booking = document.getElementById('booking');
-  if (!bar || !booking) return;
-  let bookingVisible = false;
-  new IntersectionObserver(es => { bookingVisible = es[0].isIntersecting; update(); }, { threshold: 0.05 }).observe(booking);
-  function update() { bar.classList.toggle('show', window.scrollY > 500 && !bookingVisible); }
+  const watched = ['booking', 'calculator'].map(id => document.getElementById(id)).filter(Boolean);
+  if (!bar || !watched.length) return;
+  const inView = new Set();
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => e.isIntersecting ? inView.add(e.target.id) : inView.delete(e.target.id));
+    update();
+  }, { threshold: 0 });
+  watched.forEach(el => io.observe(el));
+  function update() { bar.classList.toggle('show', window.scrollY > 500 && inView.size === 0); }
   window.addEventListener('scroll', update, { passive: true });
   update();
 })();
