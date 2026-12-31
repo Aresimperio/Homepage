@@ -1648,6 +1648,14 @@ footer {
   .toast { left: 12px; right: 12px; bottom: 88px; }
 }
 .form-submit:disabled { opacity: 0.6; cursor: wait; }
+
+/* ─── FREE AD OFFER ─── */
+.free-ad-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; align-items: center; border-bottom: 1px solid var(--border); scroll-margin-top: 72px; }
+.free-ad-wrap h2.display { margin-bottom: 24px; }
+.free-ad-text { font-size: 15px; color: var(--muted2); line-height: 1.8; max-width: 480px; }
+.free-ad-form { background: rgba(19,19,26,0.6); border: 1px solid rgba(212,168,75,0.12); padding: 36px; }
+@media (max-width: 900px) { .free-ad-wrap { grid-template-columns: 1fr; gap: 40px; } }
+@media (max-width: 680px) { .free-ad-form { padding: 26px 22px; } .free-ad-wrap { padding-bottom: 96px; } }
 </style>
 </head>
 <body>
@@ -1688,6 +1696,7 @@ footer {
 
   <div class="hero-actions">
     <a href="https://calendly.com/aresimperio/ares-imperio-strategy-call" target="_blank" rel="noopener" class="btn-gold">Book a Free 15-Min Call</a>
+    <a href="#free-ad" class="btn-gold">Get my free ad</a>
     <a href="#services" class="btn-outline">See How We Work</a>
   </div>
 
@@ -1750,6 +1759,31 @@ footer {
     <div class="stat-label">Client retention rate<br>after the first 90 days</div>
   </div>
 </div>
+
+<!-- FREE AD OFFER -->
+<section class="section free-ad-wrap" id="free-ad">
+  <div>
+    <div class="eyebrow"><div class="eyebrow-line"></div><span class="eyebrow-text">Free Ad</span></div>
+    <h2 class="display">A free ad for<br>your business</h2>
+    <p class="free-ad-text">We'll make you one finished ad: picture, headline and booking button. It's yours to keep, whether or not you hire us.</p>
+  </div>
+  <form class="free-ad-form" id="freeAdForm" onsubmit="return handleFreeAd(event)" novalidate>
+    <div class="form-group">
+      <label for="faBusiness">Business Name</label>
+      <input type="text" id="faBusiness" name="business" required autocomplete="organization">
+    </div>
+    <div class="form-group">
+      <label for="faPage">Website or Facebook Page</label>
+      <input type="text" id="faPage" name="page" required autocomplete="url">
+    </div>
+    <div class="form-group">
+      <label for="faEmail">Email</label>
+      <input type="email" id="faEmail" name="email" required autocomplete="email">
+      <input type="text" name="_honey" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
+    </div>
+    <button type="submit" class="btn-gold form-submit">Get my free ad</button>
+  </form>
+</section>
 
 <!-- ABOUT -->
 <section class="section about-wrap" id="about">
@@ -2316,14 +2350,7 @@ footer {
           <span class="faq-q-text">Is there a long-term commitment?</span>
           <div class="faq-icon">+</div>
         </div>
-        <p class="faq-a">Your first 15 days are free. If you don't see the results we agreed, fire me. If you stay on, we work on a 3-month agreement, then month-to-month. We keep clients through performance.</p>
-      </div>
-      <div class="faq-item" onclick="toggleFaq(this)">
-        <div class="faq-q">
-          <span class="faq-q-text">Is there a guarantee?</span>
-          <div class="faq-icon">+</div>
-        </div>
-        <p class="faq-a">Yes. “I work for free for 15 days, and if you don't see results, fire me.” Before we start, we agree with you what results means for your business, such as booked jobs or qualified leads at a target cost. Ad spend is paid by you directly to the ad platform.</p>
+        <p class="faq-a">We work on a 3-month agreement, then month-to-month. We keep clients through performance.</p>
       </div>
     </div>
   </div>
@@ -2334,7 +2361,7 @@ footer {
   <div class="booking-left">
     <div class="eyebrow"><div class="eyebrow-line"></div><span class="eyebrow-text">Ready to Begin</span></div>
     <h2 class="display">Free 15-minute<br>discovery call</h2>
-    <p>No pitch. No commitment. Just an honest conversation about your business and whether we're a fit. We only take on clients we're confident we can get results for. <strong>Our guarantee: “I work for free for 15 days, and if you don't see results, fire me.”</strong></p>
+    <p>No pitch. No commitment. Just an honest conversation about your business and whether we're a fit. We only take on clients we're confident we can get results for.</p>
 
     <div class="cal-box">
       <div class="cal-box-label">Schedule a Call</div>
@@ -2512,6 +2539,46 @@ function handleSubmit(e) {
   })
   .catch(() => showToast('Something went wrong. Please use the Book a call button instead.'))
   .finally(() => { btn.disabled = false; btn.textContent = 'Send Message'; });
+  return false;
+}
+
+function handleFreeAd(e) {
+  e.preventDefault();
+  const form = e.target;
+  const btn = form.querySelector('.form-submit');
+  const business = form.business.value.trim();
+  const page = form.page.value.trim();
+  const email = form.email.value.trim();
+  if (!business || !page || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+    showToast('Please add your business name, website or Facebook page, and a valid email.');
+    return false;
+  }
+  if (form._honey.value) return false;
+  btn.disabled = true;
+  btn.textContent = 'Sending…';
+  fetch('https://formsubmit.co/ajax/seanjeszko@gmail.com', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({
+      business: business,
+      website_or_facebook: page,
+      email: email,
+      _subject: 'Free ad request from aresimperio.com: ' + business,
+      _replyto: email,
+      _template: 'table'
+    })
+  })
+  .then(r => r.json())
+  .then(res => {
+    if (res.success === 'true' || res.success === true) {
+      form.reset();
+      showToast("Request sent. We'll be in touch by email.");
+    } else {
+      throw new Error(res.message || 'failed');
+    }
+  })
+  .catch(() => showToast('Something went wrong. Please use the Book a call button instead.'))
+  .finally(() => { btn.disabled = false; btn.textContent = 'Get my free ad'; });
   return false;
 }
 
