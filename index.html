@@ -2518,23 +2518,22 @@ function handleSubmit(e) {
     ad_budget: form.ad_budget.value,
     message: form.message.value.trim(),
     _subject: 'New enquiry from aresimperio.com: ' + first,
-    _replyto: email,
-    _template: 'table'
+    _replyto: email
   };
   btn.disabled = true;
   btn.textContent = 'Sending…';
-  fetch('https://formsubmit.co/ajax/seanjeszko@gmail.com', {
+  fetch('https://formspree.io/f/mzegwawg', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify(data)
   })
-  .then(r => r.json())
-  .then(res => {
-    if (res.success === 'true' || res.success === true) {
+  .then(r => r.json().then(res => ({ ok: r.ok, res })))
+  .then(({ ok, res }) => {
+    if (ok && res.ok !== false) {
       form.reset();
       showToast("Message sent — we'll follow up within 24 hours.");
     } else {
-      throw new Error(res.message || 'failed');
+      throw new Error(res.error || 'failed');
     }
   })
   .catch(() => showToast('Something went wrong. Please use the Book a call button instead.'))
@@ -2556,7 +2555,7 @@ function handleFreeAd(e) {
   if (form._honey.value) return false;
   btn.disabled = true;
   btn.textContent = 'Sending…';
-  fetch('https://formsubmit.co/ajax/seanjeszko@gmail.com', {
+  fetch('https://formspree.io/f/mzegwawg', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
     body: JSON.stringify({
@@ -2564,17 +2563,16 @@ function handleFreeAd(e) {
       website_or_facebook: page,
       email: email,
       _subject: 'Free ad request from aresimperio.com: ' + business,
-      _replyto: email,
-      _template: 'table'
+      _replyto: email
     })
   })
-  .then(r => r.json())
-  .then(res => {
-    if (res.success === 'true' || res.success === true) {
+  .then(r => r.json().then(res => ({ ok: r.ok, res })))
+  .then(({ ok, res }) => {
+    if (ok && res.ok !== false) {
       form.reset();
       showToast("Request sent. We'll be in touch by email.");
     } else {
-      throw new Error(res.message || 'failed');
+      throw new Error(res.error || 'failed');
     }
   })
   .catch(() => showToast('Something went wrong. Please use the Book a call button instead.'))
